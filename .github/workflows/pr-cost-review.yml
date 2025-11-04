@@ -1,0 +1,52 @@
+name: PR Cost Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run PR cost review
+        env:
+          # GitHub token (provided automatically)
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+          # 🔐 Azure OpenAI (set these in Settings → Secrets and variables → Actions)
+          AZURE_OPENAI_API_KEY: ${{ secrets.AZURE_OPENAI_API_KEY }}
+          AZURE_OPENAI_ENDPOINT: ${{ secrets.AZURE_OPENAI_ENDPOINT }}
+          AZURE_OPENAI_API_VERSION: ${{ secrets.AZURE_OPENAI_API_VERSION }}
+          AZURE_OPENAI_CHAT_DEPLOYMENT_NAME: ${{ secrets.AZURE_OPENAI_CHAT_DEPLOYMENT_NAME }}
+
+          # Workflow context
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+
+          # Optional (summary | inline). Summary = single comment that updates in place.
+          RUN_MODE: "summary"
+
+          # Optional: include/exclude file patterns (comma-separated globs)
+          # Defaults: include="*.cs", exclude="*.yml,*.yaml,*.py,*.md,*.json,.github/**,script/**,tool/**,tools/**"
+          FILE_INCLUDE_PATTERNS: ""  # Optional override for include patterns
+          FILE_EXCLUDE_PATTERNS: ""  # Optional override for exclude patterns
+
+        run: |
+          python pr-bot/review.py
