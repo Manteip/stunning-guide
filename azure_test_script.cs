@@ -10,17 +10,22 @@ namespace AzureCostReviewDemo
         {
             Console.WriteLine("Starting Azure Blob upload test...");
 
-            // Inefficient pattern (intentionally bad)
+            // Optimized: reuse clients + parallelize uploads
             var blobServiceClient = new BlobServiceClient("UseDevelopmentStorage=true");
             var containerClient = blobServiceClient.GetBlobContainerClient("test-container");
 
+            var tasks = new Task[3];
             for (int i = 0; i < 3; i++)
             {
                 var blobClient = containerClient.GetBlobClient($"file{i}.txt");
-                await blobClient.UploadAsync(BinaryData.FromString("test content"), overwrite: true);
+                tasks[i] = blobClient.UploadAsync(
+                    BinaryData.FromString("optimized upload"),
+                    overwrite: true
+                );
             }
+            await Task.WhenAll(tasks);
 
-            Console.WriteLine("Upload test completed.");
+            Console.WriteLine("Upload test completed efficiently.");
         }
     }
 }
